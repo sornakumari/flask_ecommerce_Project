@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}Flask eCommerce{% endblock %}</title>
+  <style>
+    /* Reset & Body */
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f9f9f9;
+      color: #333;
+    }
+
+    /* Navbar */
+    nav {
+      background: linear-gradient(90deg,#007bff,#6610f2);
+      color: white;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    nav .logo {
+      font-size: 22px;
+      font-weight: bold;
+    }
+    nav a {
+      color: white;
+      margin-left: 20px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    /* Content wrapper */
+    .content {
+      min-height: 70vh;
+      padding: 20px;
+    }
+
+    /* Footer */
+    footer {
+      background:#333;
+      color:white;
+      text-align:center;
+      padding:20px;
+    }
+    footer a {
+      color:#fff;
+      text-decoration:none;
+      margin: 0 10px;
+    }
+    footer a:hover {
+      text-decoration:underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav>
+    <div class="logo">🛍 Flask eCommerce</div>
+    <div>
+      {% if current_user.is_authenticated %}
+        <span style="margin-right:15px;">Welcome, {{ current_user.username }}!</span>
+        <a href="{{ url_for('main.logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('main.login') }}">Login</a>
+        <a href="{{ url_for('main.signup') }}">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- Main Page Content -->
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; {{ current_year }} Flask eCommerce. All rights reserved.</p>
+    <p>
+      <a href="#">Privacy Policy</a> | 
+      <a href="#">Terms</a> | 
+      <a href="#">Contact</a>
+    </p>
+  </footer>
+
+</body>
+</html>

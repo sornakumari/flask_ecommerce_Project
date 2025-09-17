@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="text-align:center; margin-bottom:20px;">
+    <h1>Welcome to Flask eCommerce!</h1>
+</div>
+
+<input type="text" id="searchBox" placeholder="Search products..." style="padding:5px; width:300px; margin-bottom:15px;">
+<div id="productList">
+    {% for p in products %}
+    <div class="product-item" data-id="{{ p.id }}">
+        <h3>{{ p.name }}</h3>
+        <p>{{ p.description }}</p>
+        <p>Price: ${{ p.price }}</p>
+        <button class="add-to-cart-btn" data-id="{{ p.id }}">Add to Cart</button>
+    </div>
+    {% endfor %}
+</div>
+
+<h2>Your Cart</h2>
+<div id="cartContainer"><p>Cart is empty.</p></div>
+<p>Items in cart: <span id="cartCount">0</span></p>
+
+<a href="{{ url_for('main.checkout') }}"><button>Place Order</button></a>
+
+<script>
+const cartContainer = document.getElementById('cartContainer');
+const productList = document.getElementById('productList');
+const cartCount = document.getElementById('cartCount');
+
+cartContainer.addEventListener('click', function(e){
+    const target = e.target;
+    const pid = target.dataset.id;
+    if(!pid) return;
+    if(target.classList.contains('increase-btn')) updateCart(pid,'increase');
+    else if(target.classList.contains('decrease-btn')) updateCart(pid,'decrease');
+    else if(target.classList.contains('remove-btn')) updateCart(pid,'remove');
+});
+
+function bindAddButtons(){
+    document.querySelectorAll('.add-to-cart-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>updateCart(btn.dataset.id,'add'));
+    });
+}
+
+function updateCartDisplay(cartData){
+    if(!cartData || Object.keys(cartData.cart).length===0){
+        cartContainer.innerHTML='<p>Cart is empty.</p>';
+        cartCount.textContent=0;
+        return;
+    }
+    let html='<ul>'; let totalItems=0;
+    for(const [pid,item] of Object.entries(cartData.cart)){
+        totalItems+=item.quantity;
+        html+=`<li>${item.name} x ${item.quantity} - $${(item.price*item.quantity).toFixed(2)}
+        <button class="increase-btn" data-id="${pid}">+</button>
+        <button class="decrease-btn" data-id="${pid}">-</button>
+        <button class="remove-btn" data-id="${pid}">Remove</button>
+        </li>`;
+    }
+    html+='</ul><p><strong>Total: $'+cartData.total.toFixed(2)+'</strong></p>';
+    cartContainer.innerHTML=html;
+    cartCount.textContent=totalItems;
+}
+
+function updateCart(pid,action){
+    fetch(`/cart/ajax/${action}/${pid}`,{method:'POST'})
+    .then(res=>res.json())
+    .then(data=>updateCartDisplay(data));
+}
+
+// Live search
+document.getElementById('searchBox').addEventListener('input',function(){
+    fetch('/api/products?q='+encodeURIComponent(this.value))
+    .then(res=>res.json())
+    .then(data=>{
+        productList.innerHTML='';
+        data.forEach(p=>{
+            productList.innerHTML+=`
+            <div class="product-item" data-id="${p.id}">
+            <h3>${p.name}</h3><p>${p.description}</p><p>Price: $${p.price}</p>
+            <button class="add-to-cart-btn" data-id="${p.id}">Add to Cart</button>
+            </div>`;
+        });
+        bindAddButtons();
+    });
+});
+
+// Initialize cart
+fetch('/cart/ajax/view').then(res=>res.json()).then(data=>updateCartDisplay(data));
+bindAddButtons();
+</script>
+{% endblock %}

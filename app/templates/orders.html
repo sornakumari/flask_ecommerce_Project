@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your Orders</h2>
+
+{% if orders %}
+{% for order in orders %}
+<div style="border:1px solid #ccc; padding:10px; margin-bottom:15px;">
+    <p><strong>Order ID:</strong> {{ order.id }} | <strong>Date:</strong> {{ order.created_at.strftime('%Y-%m-%d %H:%M') }} | <strong>Total:</strong> ${{ order.total_amount|round(2) }}</p>
+    <p><strong>Customer:</strong> {{ order.customer_name }} | {{ order.email }}</p>
+    <p><strong>Address:</strong> {{ order.address }}</p>
+    <ul>
+        {% for item in order.items %}
+        <li>{{ item.product_name }} x {{ item.quantity }} - ${{ (item.price * item.quantity)|round(2) }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endfor %}
+{% else %}
+<p>You have no orders yet.</p>
+{% endif %}
+{% endblock %}

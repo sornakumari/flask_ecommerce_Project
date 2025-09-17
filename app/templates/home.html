@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if current_user.is_authenticated %}
+  <h1>Welcome, {{ current_user.username }}!</h1>
+
+  <!-- Cart Section as Box -->
+  <div style="border:1px solid #ccc; border-radius:8px; padding:15px; margin-bottom:20px; background:#f9f9f9; box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+    <h2 style="margin-top:0;">🛒 Your Cart</h2>
+    <div id="cartContainer"><p>Cart is empty.</p></div>
+    <p>Items in cart: <span id="cartCount">0</span></p>
+
+    <div id="checkoutBtnContainer" style="display:none; margin-top:10px;">
+      <a href="{{ url_for('main.checkout') }}">
+        <button style="padding:8px 16px; background:#28a745; color:white; border:none; border-radius:5px; cursor:pointer;">
+          Place Order
+        </button>
+      </a>
+    </div>
+  </div>
+
+  <!-- Search box -->
+  <form method="get" action="{{ url_for('main.products') }}" style="margin-bottom:20px;">
+      <input type="text" name="q" placeholder="Search products..." value="{{ query or '' }}" style="padding:6px; width:250px;">
+      <button type="submit" style="padding:6px 12px;">Search</button>
+  </form>
+
+  <!-- Products list -->
+  <div id="productList">
+    {% for product in products %}
+      <div style="border:1px solid #ddd; padding:10px; margin:5px; border-radius:5px; background:#fff;">
+        <h3>{{ product.name }}</h3>
+        <p>{{ product.description }}</p>
+        <p><strong>${{ "%.2f"|format(product.price) }}</strong></p>
+        <button class="add-to-cart" data-id="{{ product.id }}" 
+                style="padding:6px 12px; background:#007bff; color:white; border:none; border-radius:5px; cursor:pointer;">
+          Add to Cart
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" style="
+    visibility:hidden;
+    min-width:250px;
+    background:#333;
+    color:#fff;
+    text-align:center;
+    border-radius:5px;
+    padding:12px;
+    position:fixed;
+    z-index:1000;
+    left:50%;
+    bottom:30px;
+    font-size:16px;
+    transform:translateX(-50%);
+  ">
+    Product added to cart!
+  </div>
+
+  <!-- Cart & Toast JS -->
+  <script>
+  function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.visibility = "visible";
+      setTimeout(() => { toast.style.visibility = "hidden"; }, 2000);
+  }
+
+  function updateCartDisplay(cartData){
+      const cartContainer = document.getElementById('cartContainer');
+      const cartCount = document.getElementById('cartCount');
+      const checkoutBtnContainer = document.getElementById('checkoutBtnContainer');
+
+      if(!cartData || Object.keys(cartData.cart).length===0){
+          cartContainer.innerHTML='<p>Cart is empty.</p>';
+          cartCount.textContent=0;
+          checkoutBtnContainer.style.display = "none";
+          return;
+      }
+
+      let html='<ul style="list-style:none; padding-left:0;">'; 
+      let totalItems=0;
+      for(const [pid,item] of Object.entries(cartData.cart)){
+          totalItems+=item.quantity;
+          html+=`
+          <li style="margin-bottom:8px;">
+            <strong>${item.name}</strong> x ${item.quantity} - $${(item.price*item.quantity).toFixed(2)}
+            <button class="increase-btn" data-id="${pid}" style="margin-left:5px;">+</button>
+            <button class="decrease-btn" data-id="${pid}">-</button>
+            <button class="remove-btn" data-id="${pid}" style="color:red;">Remove</button>
+          </li>`;
+      }
+      html+='</ul><p><strong>Total: $'+cartData.total.toFixed(2)+'</strong></p>';
+      cartContainer.innerHTML=html;
+      cartCount.textContent=totalItems;
+      checkoutBtnContainer.style.display = "block";
+
+      bindCartButtons();
+  }
+
+  function bindCartButtons(){
+      document.querySelectorAll('.increase-btn').forEach(btn=>{
+          btn.onclick=()=>fetch(`/cart/ajax/increase/${btn.dataset.id}`, {method:'POST'})
+              .then(r=>r.json()).then(data => {
+                  updateCartDisplay(data);
+                  showToast("🔼 Quantity increased!");
+              });
+      });
+      document.querySelectorAll('.decrease-btn').forEach(btn=>{
+          btn.onclick=()=>fetch(`/cart/ajax/decrease/${btn.dataset.id}`, {method:'POST'})
+              .then(r=>r.json()).then(data => {
+                  updateCartDisplay(data);
+                  showToast("🔽 Quantity decreased!");
+              });
+      });
+      document.querySelectorAll('.remove-btn').forEach(btn=>{
+          btn.onclick=()=>fetch(`/cart/ajax/remove/${btn.dataset.id}`, {method:'POST'})
+              .then(r=>r.json()).then(data => {
+                  updateCartDisplay(data);
+                  showToast("❌ Product removed!");
+              });
+      });
+  }
+
+  // Bind Add to Cart buttons
+  document.querySelectorAll('.add-to-cart').forEach(btn=>{
+      btn.onclick=()=>{
+          fetch(`/cart/ajax/add/${btn.dataset.id}`, {method:'POST'})
+              .then(r=>r.json())
+              .then(data => {
+                  updateCartDisplay(data);
+                  showToast("✅ Product added to cart!");
+              });
+      }
+  });
+
+  // Load cart initially
+  fetch('/cart/ajax/view')
+      .then(r=>r.json())
+      .then(updateCartDisplay);
+  </script>
+
+{% else %}
+  <!-- Guest view -->
+  <h1>Welcome to Flask eCommerce!</h1>
+  
+  <!-- <p>
+    <a href="{{ url_for('main.login') }}">Login</a> | 
+    <a href="{{ url_for('main.signup') }}">Register</a>
+  </p> -->
+{% endif %}
+ <!-- Features Section -->
+  <div style="display:flex; justify-content:space-around; flex-wrap:wrap; margin-bottom:40px;">
+    <div style="flex:1; min-width:250px; margin:10px; padding:20px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h3>🛒 Easy Shopping</h3>
+      <p>Browse products and add them to your cart with a single click.</p>
+    </div>
+    <div style="flex:1; min-width:250px; margin:10px; padding:20px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h3>💳 Secure Payments</h3>
+      <p>Checkout with confidence using our secure payment gateway.</p>
+    </div>
+    <div style="flex:1; min-width:250px; margin:10px; padding:20px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h3>🚚 Fast Delivery</h3>
+      <p>Get your orders delivered quickly and hassle-free.</p>
+    </div>
+  </div>
+
+  <!-- Sample Products Preview -->
+  <h2 style="text-align:center; margin-bottom:20px;">✨ Popular Products ✨</h2>
+  <div style="display:flex; justify-content:center; flex-wrap:wrap;">
+    <div style="width:220px; margin:10px; padding:15px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h4>Product 1</h4>
+      <p>A short description of this product.</p>
+      <p><strong>$19.99</strong></p>
+    </div>
+    <div style="width:220px; margin:10px; padding:15px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h4>Product 2</h4>
+      <p>A short description of this product.</p>
+      <p><strong>$29.99</strong></p>
+    </div>
+    <div style="width:220px; margin:10px; padding:15px; background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center;">
+      <h4>Product 3</h4>
+      <p>A short description of this product.</p>
+      <p><strong>$39.99</strong></p>
+    </div>
+  </div>
+
+{% endblock %}
+

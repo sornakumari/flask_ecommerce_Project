@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Checkout</h2>
+
+<ul>
+{% for pid, item in cart.items() %}
+    <li>{{ item.name }} x {{ item.quantity }} - ${{ item.price * item.quantity }}</li>
+{% endfor %}
+</ul>
+<p><strong>Total: ${{ total }}</strong></p>
+
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <p>
+        {{ form.name.label }}<br>
+        {{ form.name(size=32) }}
+    </p>
+    <p>
+        {{ form.email.label }}<br>
+        {{ form.email(size=32) }}
+    </p>
+    <p>
+        {{ form.address.label }}<br>
+        {{ form.address(size=64) }}
+    </p>
+    <p>
+        {{ form.city.label }}<br>
+        {{ form.city(size=32) }}
+    </p>
+    <p><input type="submit" value="Place Order"></p>
+</form>
+{% endblock %}
